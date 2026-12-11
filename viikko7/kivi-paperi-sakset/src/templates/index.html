@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2eb">
+  <title>Kivi, paperi, sakset</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #24251f;
+      background: #f5f2eb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #73756d;
+      --green: #376b50;
+      --line: #e8e4da;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 48px 20px; }
+    button, select { font: inherit; }
+    .shell { max-width: 760px; margin: 0 auto; }
+    header { margin-bottom: 30px; text-align: center; }
+    .eyebrow { color: var(--green); font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(2rem, 7vw, 3.25rem); letter-spacing: -.055em; }
+    header p { margin: 0; color: var(--muted); }
+    .card { padding: clamp(22px, 5vw, 38px); border: 1px solid var(--line); border-radius: 24px; background: #fffefa; box-shadow: 0 16px 50px #49442a0d; }
+    .setup { max-width: 520px; margin: 0 auto; }
+    label { display: block; margin-bottom: 9px; font-size: .9rem; font-weight: 700; }
+    select { width: 100%; padding: 13px 15px; border: 1px solid #dcd8ce; border-radius: 12px; background: white; color: inherit; }
+    .primary { width: 100%; margin-top: 16px; padding: 13px 18px; border: 0; border-radius: 12px; background: var(--green); color: white; font-weight: 750; cursor: pointer; }
+    button:focus-visible, select:focus-visible { outline: 3px solid #94b5a0; outline-offset: 3px; }
+    button:disabled { cursor: wait; opacity: .6; }
+    [hidden] { display: none !important; }
+    .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 4px 0 32px; text-align: center; }
+    .score-label { display: block; color: var(--muted); font-size: .8rem; font-weight: 700; }
+    .score { display: block; margin-top: 5px; font-size: 2.5rem; font-weight: 800; line-height: 1; }
+    .score-separator { color: #b7b3a9; font-size: 1.4rem; }
+    .draw-count { margin: -20px 0 28px; color: var(--muted); text-align: center; font-size: .9rem; }
+    .prompt { margin: 0 0 16px; text-align: center; font-size: 1.1rem; font-weight: 750; }
+    .moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .move { min-height: 112px; padding: 14px 8px; border: 1px solid var(--line); border-radius: 16px; background: white; color: inherit; cursor: pointer; transition: transform .15s, border-color .15s, background .15s; }
+    .move:hover:not(:disabled) { transform: translateY(-3px); border-color: #9db8a6; background: #f7fbf7; }
+    .move-emoji { display: block; margin-bottom: 6px; font-size: 2rem; }
+    .move-name { font-weight: 750; }
+    .status { min-height: 28px; margin: 18px 0 0; color: var(--green); text-align: center; font-weight: 700; }
+    .status.error { color: #a63e36; }
+    .history { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 21px; }
+    .history h2 { margin: 0 0 12px; font-size: 1rem; }
+    .history-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .history-list li { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .9rem; }
+    .history-list strong { color: #34362f; }
+    .secondary { display: block; margin: 24px auto 0; padding: 9px 14px; border: 1px solid #dcd8ce; border-radius: 10px; background: transparent; color: #56584f; font-weight: 700; cursor: pointer; }
+    @media (max-width: 480px) {
+      body { padding: 32px 14px; }
+      .moves { gap: 8px; }
+      .move { min-height: 96px; }
+      .score-label { font-size: .72rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="eyebrow">Klassikkopeli</div>
+      <h1>Kivi, paperi, sakset</h1>
+      <p>Valitse siirtosi ja katso, kumpi vie kierroksen.</p>
+    </header>
+
+    <section id="setup" class="card setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Valitse pelimuoto</h2>
+      <label for="mode">Pelaa</label>
+      <select id="mode">
+        <option value="b">Tekoälyä vastaan</option>
+        <option value="c">Parannettua tekoälyä vastaan</option>
+        <option value="a">Toista pelaajaa vastaan</option>
+      </select>
+      <button id="start" class="primary" type="button">Aloita peli</button>
+      <p id="setup-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="game" class="card" hidden aria-label="Peli">
+      <div class="scoreboard" aria-label="Pelitilanne">
+        <div><span class="score-label">Sinä</span><strong id="player-score" class="score">0</strong></div>
+        <span class="score-separator" aria-hidden="true">–</span>
+        <div><span id="opponent-label" class="score-label">Tekoäly</span><strong id="opponent-score" class="score">0</strong></div>
+      </div>
+      <p id="draw-count" class="draw-count">Tasapelit: 0</p>
+      <p id="prompt" class="prompt">Valitse siirtosi</p>
+      <div id="moves" class="moves" aria-label="Valitse siirto"></div>
+      <p id="game-status" class="status" role="status" aria-live="polite"></p>
+      <div class="history">
+        <h2>Kierrokset</h2>
+        <ol id="history" class="history-list"></ol>
+      </div>
+      <button id="new-game" class="secondary" type="button">Aloita uusi peli</button>
+    </section>
+  </main>
+
+  <script>
+    const moveInfo = {
+      k: { name: "Kivi", emoji: "🪨" },
+      p: { name: "Paperi", emoji: "📄" },
+      s: { name: "Sakset", emoji: "✂️" },
+    };
+    const setup = document.querySelector("#setup");
+    const game = document.querySelector("#game");
+    const modeSelect = document.querySelector("#mode");
+    const setupStatus = document.querySelector("#setup-status");
+    const gameStatus = document.querySelector("#game-status");
+    const moveButtons = document.querySelector("#moves");
+    let session = null;
+    let pendingMove = null;
+    let busy = false;
+
+    async function request(path, data) {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Pyyntö epäonnistui.");
+      return result;
+    }
+
+    function renderMoves() {
+      moveButtons.replaceChildren();
+      for (const [move, info] of Object.entries(moveInfo)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "move";
+        button.disabled = busy;
+        button.setAttribute("aria-label", info.name);
+        const emoji = document.createElement("span");
+        emoji.className = "move-emoji";
+        emoji.setAttribute("aria-hidden", "true");
+        emoji.textContent = info.emoji;
+        const name = document.createElement("span");
+        name.className = "move-name";
+        name.textContent = info.name;
+        button.append(emoji, name);
+        button.addEventListener("click", () => chooseMove(move));
+        moveButtons.append(button);
+      }
+    }
+
+    function renderGame(state) {
+      session = state;
+      document.querySelector("#player-score").textContent = state.scores.player;
+      document.querySelector("#opponent-score").textContent = state.scores.opponent;
+      document.querySelector("#opponent-label").textContent = state.opponent_name;
+      document.querySelector("#draw-count").textContent = `Tasapelit: ${state.scores.draws}`;
+      document.querySelector("#history").replaceChildren();
+      for (const round of [...state.history].reverse()) {
+        const item = document.createElement("li");
+        const moves = document.createElement("span");
+        moves.textContent = `${round.round}. ${moveInfo[round.player_move].name} – ${moveInfo[round.opponent_move].name}`;
+        const outcome = document.createElement("strong");
+        outcome.textContent = round.outcome === "win" ? "Voitto" : round.outcome === "loss" ? "Tappio" : "Tasapeli";
+        item.append(moves, outcome);
+        document.querySelector("#history").append(item);
+      }
+    }
+
+    async function startGame() {
+      if (busy) return;
+      busy = true;
+      setupStatus.classList.remove("error");
+      setupStatus.textContent = "Aloitetaan peliä…";
+      document.querySelector("#start").disabled = true;
+      try {
+        renderGame(await request("/api/game", { mode: modeSelect.value }));
+        pendingMove = null;
+        gameStatus.textContent = "";
+        setup.hidden = true;
+        game.hidden = false;
+        updatePrompt();
+      } catch (error) {
+        setupStatus.classList.add("error");
+        setupStatus.textContent = error.message;
+      } finally {
+        busy = false;
+        document.querySelector("#start").disabled = false;
+        renderMoves();
+      }
+    }
+
+    function updatePrompt() {
+      document.querySelector("#prompt").textContent =
+        session.mode === "a" && pendingMove ? "Pelaaja 2, valitse siirtosi" : "Valitse siirtosi";
+      renderMoves();
+    }
+
+    async function chooseMove(move) {
+      if (busy || !session) return;
+      if (session.mode === "a" && !pendingMove) {
+        pendingMove = move;
+        updatePrompt();
+        return;
+      }
+
+      const payload = { session_id: session.session_id, player_move: pendingMove || move };
+      if (session.mode === "a") payload.opponent_move = move;
+      busy = true;
+      gameStatus.classList.remove("error");
+      gameStatus.textContent = "Kirjataan kierrosta…";
+      renderMoves();
+      try {
+        const state = await request("/api/move", payload);
+        const latest = state.history[state.history.length - 1];
+        const outcomeText = latest.outcome === "win" ? "Voitit kierroksen!" : latest.outcome === "loss" ? "Hävisit kierroksen." : "Kierros päättyi tasan.";
+        renderGame(state);
+        pendingMove = null;
+        gameStatus.textContent = `${outcomeText} ${moveInfo[latest.player_move].name} vastaan ${moveInfo[latest.opponent_move].name}.`;
+      } catch (error) {
+        gameStatus.classList.add("error");
+        gameStatus.textContent = error.message;
+      } finally {
+        busy = false;
+        updatePrompt();
+      }
+    }
+
+    function returnToSetup() {
+      session = null;
+      pendingMove = null;
+      game.hidden = true;
+      setup.hidden = false;
+      setupStatus.textContent = "";
+      gameStatus.textContent = "";
+    }
+
+    document.querySelector("#start").addEventListener("click", startGame);
+    document.querySelector("#new-game").addEventListener("click", returnToSetup);
+  </script>
+</body>
+</html>

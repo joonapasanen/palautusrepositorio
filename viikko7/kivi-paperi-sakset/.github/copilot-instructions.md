@@ -1,0 +1,31 @@
+# Copilot instructions
+
+## Instructions
+
+- Reuse existing code as much as possible
+- Game logic is not allowed to be changed
+
+## Project commands
+
+- This is a `uv` Python project. It uses Python 3.14 (`.python-version`) and has no runtime dependencies.
+- From this directory, synchronize the environment with `uv sync`.
+- Run the game with `uv run python src/index.py`.
+- Run the web interface with `uv run python src/web.py`, then open `http://127.0.0.1:8000`.
+- There is currently no build script, linter configuration, or test suite. Do not claim that `pytest`, `unittest`, lint, or coverage commands exist until test tooling is added.
+
+## Architecture
+
+- `src/index.py` is the executable entry point. It presents the mode menu and stops on any choice other than `a`, `b`, or `c`.
+- `src/luo_peli.py` is the game factory. It maps menu letters to concrete game classes.
+- `src/kps.py` contains `KiviPaperiSakset`, the shared round loop and base move-validation behavior. Subclasses only provide `_toisen_siirto`.
+- `src/kps_pelaaja_vs_pelaaja.py`, `src/kps_tekoaly.py`, and `src/kps_parempi_tekoaly.py` implement the three playable modes.
+- `src/tuomari.py` owns score and draw accounting.
+- `src/tekoaly.py` implements the cycling AI. `src/tekoaly_parannettu.py` implements the bounded-memory AI used by the improved mode.
+
+## Code conventions
+
+- Run modules with `uv run python src/index.py`; source modules are imported by bare module name, so keep the `src` directory on the Python import path when adding entry points or tooling.
+- Valid moves are the Finnish short names `"k"`, `"p"`, and `"s"`. Preserve this interface because input prompts and `Tuomari` logic rely on it.
+- Add a new game mode by mapping its menu letter in `luo_peli.vastustaja` and implementing a `KiviPaperiSakset` subclass whose `_toisen_siirto` method returns a move.
+- The improved AI receives the player's move through `aseta_siirto` after it chooses its own move; preserve this call order if changing AI integration.
+- `TekoalyParannettu`'s `_muisti` is a bounded list and `_vapaa_muisti_indeksi` is its next write index. Keep new memory behavior consistent with those two fields.
