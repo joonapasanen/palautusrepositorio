@@ -23,7 +23,7 @@
 - `src/kps.py` contains `KiviPaperiSakset`, the shared round loop and base move-validation behavior. Subclasses only provide `_toisen_siirto`.
 - `src/kps_pelaaja_vs_pelaaja.py`, `src/kps_tekoaly.py`, and `src/kps_parempi_tekoaly.py` implement the three playable modes.
 - `src/tuomari.py` owns score and draw accounting.
-- A match ends when either player reaches five wins; keep console and web behavior aligned through `Tuomari`.
+- A match ends when a player has at least three wins and leads by two or more; keep console and web behavior aligned through `Tuomari`.
 - `src/tekoaly.py` implements the cycling AI. `src/tekoaly_parannettu.py` implements the bounded-memory AI used by the improved mode.
 
 ## Code conventions
@@ -33,3 +33,4 @@
 - Add a new game mode by mapping its menu letter in `luo_peli.vastustaja` and implementing a `KiviPaperiSakset` subclass whose `_toisen_siirto` method returns a move.
 - The improved AI receives the player's move through `aseta_siirto` after it chooses its own move; preserve this call order if changing AI integration.
 - `TekoalyParannettu`'s `_muisti` is a bounded list and `_vapaa_muisti_indeksi` is its next write index. Keep new memory behavior consistent with those two fields.
+- The browser stores completed match history in `localStorage`; keep stored match records and the history panel in sync when changing that feature.

@@ -53,11 +53,23 @@
     .history-list li { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .9rem; }
     .history-list strong { color: #34362f; }
     .secondary { display: block; margin: 24px auto 0; padding: 9px 14px; border: 1px solid #dcd8ce; border-radius: 10px; background: transparent; color: #56584f; font-weight: 700; cursor: pointer; }
+    .match-history-card { margin-top: 20px; }
+    .match-history-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .match-history-header h2 { margin: 0; font-size: 1.1rem; }
+    .match-history-list { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+    .match-history-list li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .match-summary { font-weight: 750; }
+    .match-date { color: var(--muted); font-size: .8rem; }
+    .match-result { color: var(--green); font-size: .9rem; font-weight: 800; }
+    .match-result.loss { color: #a63e36; }
+    .clear-history { padding: 7px 10px; border: 1px solid #dcd8ce; border-radius: 9px; background: transparent; color: #56584f; font-size: .8rem; font-weight: 700; cursor: pointer; }
+    .empty-history { margin: 14px 0 0; color: var(--muted); font-size: .9rem; }
     @media (max-width: 480px) {
       body { padding: 32px 14px; }
       .moves { gap: 8px; }
       .move { min-height: 96px; }
       .score-label { font-size: .72rem; }
+      .match-history-header { align-items: flex-start; }
     }
   </style>
 </head>
@@ -97,9 +109,20 @@
       </div>
       <button id="new-game" class="secondary" type="button">Aloita uusi peli</button>
     </section>
+
+    <section class="card match-history-card" aria-labelledby="match-history-heading">
+      <div class="match-history-header">
+        <h2 id="match-history-heading">Pelihistoria</h2>
+        <button id="clear-match-history" class="clear-history" type="button">Tyhjennä historia</button>
+      </div>
+      <p id="match-history-status" class="status" role="status" aria-live="polite"></p>
+      <p id="empty-match-history" class="empty-history">Päättyneet pelit näkyvät täällä.</p>
+      <ol id="match-history-list" class="match-history-list"></ol>
+    </section>
   </main>
 
   <script>
+    const matchHistoryKey = "kivi-paperi-sakset.match-history";
     const moveInfo = {
       k: { name: "Kivi", emoji: "🪨" },
       p: { name: "Paperi", emoji: "📄" },
@@ -111,6 +134,9 @@
     const setupStatus = document.querySelector("#setup-status");
     const gameStatus = document.querySelector("#game-status");
     const moveButtons = document.querySelector("#moves");
+    const matchHistoryList = document.querySelector("#match-history-list");
+    const emptyMatchHistory = document.querySelector("#empty-match-history");
+    const matchHistoryStatus = document.querySelector("#match-history-status");
     let session = null;
     let pendingMove = null;
     let busy = false;
@@ -124,6 +150,87 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Pyyntö epäonnistui.");
       return result;
+    }
+
+    function readMatchHistory() {
+      const saved = localStorage.getItem(matchHistoryKey);
+      if (saved === null) return [];
+      const history = JSON.parse(saved);
+      if (!Array.isArray(history) || history.some((match) =>
+        !match || typeof match !== "object" ||
+        typeof match.sessionId !== "string" ||
+        typeof match.completedAt !== "string" ||
+        typeof match.opponentName !== "string" ||
+        typeof match.playerScore !== "number" ||
+        typeof match.opponentScore !== "number" ||
+        !["player", "opponent"].includes(match.winner)
+      )) {
+        throw new Error("Tallennettu pelihistoria ei ole kelvollinen.");
+      }
+      return history;
+    }
+
+    function showMatchHistoryError(error) {
+      matchHistoryStatus.classList.add("error");
+      matchHistoryStatus.textContent = `Pelihistoriaa ei voitu käsitellä: ${error.message}`;
+    }
+
+    function renderMatchHistory() {
+      let history;
+      try {
+        history = readMatchHistory();
+      } catch (error) {
+        showMatchHistoryError(error);
+        return;
+      }
+
+      matchHistoryStatus.classList.remove("error");
+      matchHistoryStatus.textContent = "";
+      matchHistoryList.replaceChildren();
+      emptyMatchHistory.hidden = history.length > 0;
+      for (const match of history) {
+        const item = document.createElement("li");
+        const summary = document.createElement("span");
+        summary.className = "match-summary";
+        summary.textContent = `${match.opponentName} · ${match.playerScore}–${match.opponentScore}`;
+        const completedAt = document.createElement("time");
+        completedAt.className = "match-date";
+        completedAt.dateTime = match.completedAt;
+        completedAt.textContent = new Date(match.completedAt).toLocaleString("fi-FI");
+        const result = document.createElement("strong");
+        result.className = `match-result${match.winner === "player" ? "" : " loss"}`;
+        result.textContent = match.winner === "player" ? "Voitto" : "Tappio";
+        item.append(summary, result, completedAt);
+        matchHistoryList.append(item);
+      }
+    }
+
+    function saveCompletedMatch(state) {
+      try {
+        const history = readMatchHistory();
+        if (history.some((match) => match.sessionId === state.session_id)) return;
+        history.unshift({
+          sessionId: state.session_id,
+          completedAt: new Date().toISOString(),
+          opponentName: state.opponent_name,
+          playerScore: state.scores.player,
+          opponentScore: state.scores.opponent,
+          winner: state.winner,
+        });
+        localStorage.setItem(matchHistoryKey, JSON.stringify(history));
+        renderMatchHistory();
+      } catch (error) {
+        showMatchHistoryError(error);
+      }
+    }
+
+    function clearMatchHistory() {
+      try {
+        localStorage.removeItem(matchHistoryKey);
+        renderMatchHistory();
+      } catch (error) {
+        showMatchHistoryError(error);
+      }
     }
 
     function renderMoves() {
@@ -196,7 +303,7 @@
     }
 
     async function chooseMove(move) {
-      if (busy || !session) return;
+      if (busy || !session || session.finished) return;
       if (session.mode === "a" && !pendingMove) {
         pendingMove = move;
         updatePrompt();
@@ -215,9 +322,12 @@
         const outcomeText = latest.outcome === "win" ? "Voitit kierroksen!" : latest.outcome === "loss" ? "Hävisit kierroksen." : "Kierros päättyi tasan.";
         renderGame(state);
         pendingMove = null;
-        gameStatus.textContent = state.finished
-          ? state.winner === "player" ? "Sinä voitit pelin!" : `${state.opponent_name} voitti pelin.`
-          : `${outcomeText} ${moveInfo[latest.player_move].name} vastaan ${moveInfo[latest.opponent_move].name}.`;
+        if (state.finished) {
+          saveCompletedMatch(state);
+          gameStatus.textContent = state.winner === "player" ? "Sinä voitit pelin!" : `${state.opponent_name} voitti pelin.`;
+        } else {
+          gameStatus.textContent = `${outcomeText} ${moveInfo[latest.player_move].name} vastaan ${moveInfo[latest.opponent_move].name}.`;
+        }
       } catch (error) {
         gameStatus.classList.add("error");
         gameStatus.textContent = error.message;
@@ -238,6 +348,8 @@
 
     document.querySelector("#start").addEventListener("click", startGame);
     document.querySelector("#new-game").addEventListener("click", returnToSetup);
+    document.querySelector("#clear-match-history").addEventListener("click", clearMatchHistory);
+    renderMatchHistory();
   </script>
 </body>
 </html>
