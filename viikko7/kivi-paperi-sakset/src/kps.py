@@ -1,5 +1,10 @@
 from tuomari import Tuomari
 
+
+def onko_ok_siirto(siirto):
+    return siirto == "k" or siirto == "p" or siirto == "s"
+
+
 class KiviPaperiSakset:
     def pelaa(self):
         tuomari = Tuomari()
@@ -26,4 +31,4 @@ class KiviPaperiSakset:
         raise Exception("Tämä metodi pitää korvata aliluokassa")
 
     def _onko_ok_siirto(self, siirto):
-        return siirto == "k" or siirto == "p" or siirto == "s"
+        return onko_ok_siirto(siirto)

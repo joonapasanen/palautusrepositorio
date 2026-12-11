@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from kps import onko_ok_siirto
 from luo_peli import luo_peli
 from tuomari import Tuomari
 
@@ -15,7 +16,6 @@ MODES = {
     "b": ("Tekoäly", "Tekoäly"),
     "c": ("Parannettu tekoäly", "Parannettu tekoäly"),
 }
-VALID_MOVES = {"k", "p", "s"}
 SESSIONS = {}
 
 
@@ -99,13 +99,13 @@ class GameRequestHandler(BaseHTTPRequestHandler):
             return
 
         player_move = payload.get("player_move")
-        if not isinstance(player_move, str) or player_move not in VALID_MOVES:
+        if not isinstance(player_move, str) or not onko_ok_siirto(player_move):
             self._send_json({"error": "Valitse kivi, paperi tai sakset."}, HTTPStatus.BAD_REQUEST)
             return
 
         if session.mode == "a":
             opponent_move = payload.get("opponent_move")
-            if not isinstance(opponent_move, str) or opponent_move not in VALID_MOVES:
+            if not isinstance(opponent_move, str) or not onko_ok_siirto(opponent_move):
                 self._send_json({"error": "Toisen pelaajan siirto puuttuu tai on virheellinen."}, HTTPStatus.BAD_REQUEST)
                 return
         else:
