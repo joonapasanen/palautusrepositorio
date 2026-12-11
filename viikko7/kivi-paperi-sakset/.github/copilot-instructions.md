@@ -3,7 +3,7 @@
 ## Instructions
 
 - Reuse existing code as much as possible
-- Game logic is not allowed to be changed
+- Do not change game logic unless the user explicitly requests a gameplay change.
 
 ## Project commands
 
@@ -23,6 +23,7 @@
 - `src/kps.py` contains `KiviPaperiSakset`, the shared round loop and base move-validation behavior. Subclasses only provide `_toisen_siirto`.
 - `src/kps_pelaaja_vs_pelaaja.py`, `src/kps_tekoaly.py`, and `src/kps_parempi_tekoaly.py` implement the three playable modes.
 - `src/tuomari.py` owns score and draw accounting.
+- A match ends when either player reaches five wins; keep console and web behavior aligned through `Tuomari`.
 - `src/tekoaly.py` implements the cycling AI. `src/tekoaly_parannettu.py` implements the bounded-memory AI used by the improved mode.
 
 ## Code conventions

@@ -94,6 +94,10 @@ class GameRequestHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "Peli-istuntoa ei löytynyt. Aloita uusi peli."}, HTTPStatus.NOT_FOUND)
             return
 
+        if session.judge.onko_peli_paattynyt():
+            self._send_json({"error": "Peli on päättynyt. Aloita uusi peli."}, HTTPStatus.CONFLICT)
+            return
+
         player_move = payload.get("player_move")
         if not isinstance(player_move, str) or player_move not in VALID_MOVES:
             self._send_json({"error": "Valitse kivi, paperi tai sakset."}, HTTPStatus.BAD_REQUEST)
@@ -131,10 +135,16 @@ class GameRequestHandler(BaseHTTPRequestHandler):
     def _game_state(self, session_id, session):
         opponent_name = MODES[session.mode][1]
         judge = session.judge
+        finished = judge.onko_peli_paattynyt()
+        winner = None
+        if finished:
+            winner = "player" if judge.ekan_pisteet >= judge.VOITTOON_VAADITTAVAT_PISTEET else "opponent"
         return {
             "session_id": session_id,
             "mode": session.mode,
             "opponent_name": opponent_name,
+            "finished": finished,
+            "winner": winner,
             "scores": {
                 "player": judge.ekan_pisteet,
                 "opponent": judge.tokan_pisteet,

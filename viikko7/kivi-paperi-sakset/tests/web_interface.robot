@@ -46,6 +46,32 @@ Two Players Choose Their Moves In Turn
     Get Text    id=opponent-score    ==    1
     Get Text    css=#history li    *=    Sakset – Kivi
 
+First Player Reaching Five Wins Ends The Match
+    Select Options By    id=mode    value    a
+    Click    id=start
+    FOR    ${round}    IN RANGE    5
+        Click    button[aria-label="Paperi"]
+        Click    button[aria-label="Kivi"]
+    END
+    Get Text    id=player-score    ==    5
+    Get Text    id=opponent-score    ==    0
+    Get Text    id=game-status    ==    Sinä voitit pelin!
+    Get Text    id=prompt    ==    Peli on päättynyt. Aloita uusi peli.
+    Get Element States    button[aria-label="Kivi"]    *=    disabled
+
+Second Player Reaching Five Wins Ends The Match
+    Select Options By    id=mode    value    a
+    Click    id=start
+    FOR    ${round}    IN RANGE    5
+        Click    button[aria-label="Kivi"]
+        Click    button[aria-label="Paperi"]
+    END
+    Get Text    id=player-score    ==    0
+    Get Text    id=opponent-score    ==    5
+    Get Text    id=game-status    ==    Pelaaja 2 voitti pelin.
+    Get Text    id=prompt    ==    Peli on päättynyt. Aloita uusi peli.
+    Get Element States    button[aria-label="Kivi"]    *=    disabled
+
 *** Keywords ***
 Start Game Server
     Start Process    uv    run    python    src/web.py    cwd=${EXECDIR}    alias=game-server

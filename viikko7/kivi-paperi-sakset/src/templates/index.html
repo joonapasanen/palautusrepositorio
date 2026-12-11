@@ -132,7 +132,7 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "move";
-        button.disabled = busy;
+        button.disabled = busy || Boolean(session && session.finished);
         button.setAttribute("aria-label", info.name);
         const emoji = document.createElement("span");
         emoji.className = "move-emoji";
@@ -189,8 +189,9 @@
     }
 
     function updatePrompt() {
-      document.querySelector("#prompt").textContent =
-        session.mode === "a" && pendingMove ? "Pelaaja 2, valitse siirtosi" : "Valitse siirtosi";
+      document.querySelector("#prompt").textContent = session.finished
+        ? "Peli on päättynyt. Aloita uusi peli."
+        : session.mode === "a" && pendingMove ? "Pelaaja 2, valitse siirtosi" : "Valitse siirtosi";
       renderMoves();
     }
 
@@ -214,7 +215,9 @@
         const outcomeText = latest.outcome === "win" ? "Voitit kierroksen!" : latest.outcome === "loss" ? "Hävisit kierroksen." : "Kierros päättyi tasan.";
         renderGame(state);
         pendingMove = null;
-        gameStatus.textContent = `${outcomeText} ${moveInfo[latest.player_move].name} vastaan ${moveInfo[latest.opponent_move].name}.`;
+        gameStatus.textContent = state.finished
+          ? state.winner === "player" ? "Sinä voitit pelin!" : `${state.opponent_name} voitti pelin.`
+          : `${outcomeText} ${moveInfo[latest.player_move].name} vastaan ${moveInfo[latest.opponent_move].name}.`;
       } catch (error) {
         gameStatus.classList.add("error");
         gameStatus.textContent = error.message;
