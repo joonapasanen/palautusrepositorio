@@ -11,7 +11,10 @@
 - From this directory, synchronize the environment with `uv sync`.
 - Run the game with `uv run python src/index.py`.
 - Run the web interface with `uv run python src/web.py`, then open `http://127.0.0.1:8000`.
-- There is currently no build script, linter configuration, or test suite. Do not claim that `pytest`, `unittest`, lint, or coverage commands exist until test tooling is added.
+- Run the Robot Framework browser suite with `uv run robotcode robot tests/`; each suite starts and stops the web server.
+- Discover test names with `uv run robotcode discover tests tests/`, then run one by long name with `uv run robotcode robot tests/ -bl "<long name>"`.
+- Check Robot Framework files with `uv run robotcode analyze code tests/`.
+- There is no separate build script or linter configuration.
 
 ## Architecture
 
