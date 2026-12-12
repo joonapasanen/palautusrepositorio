@@ -34,6 +34,13 @@ Improved AI Learns The Player Move
     Get Text    id=player-score    ==    1
     Get Text    id=opponent-score    ==    0
 
+Back Arrow Returns To Mode Selection
+    Click    id=start
+    Click    id=back-to-menu
+    Get Text    id=setup-title    ==    Valitse pelimuoto
+    Get Element States    id=setup    *=    visible
+    Get Element States    id=game    *=    hidden
+
 Two Players Choose Their Moves In Turn
     Select Options By    id=mode    value    a
     Click    id=start
